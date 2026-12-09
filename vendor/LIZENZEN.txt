@@ -1,0 +1,13 @@
+Fremde Dateien der Website (selbst gehostet seit Sicherheitspruefung S3, M8, 09.12.2026)
+Bezogen aus der npm-Registry, Pruefsumme (sha512) der Registry beim Herunterladen geprueft.
+
+vendor/gsap.min.js, vendor/ScrollTrigger.min.js
+  Paket gsap 3.12.5, Copyright 2024 GreenSock. GSAP Standard "no charge" License,
+  https://gsap.com/standard-license (Lizenzhinweis steht im Kopf beider Dateien).
+
+vendor/lottie.min.js
+  Paket lottie-web 5.12.2, MIT-Lizenz, Text in vendor/LICENSE-lottie-web.md.
+
+fonts/*.woff2 (Playfair Display 400/500/600, Poppins 300/400/500/600; latin, latin-ext)
+  Pakete @fontsource/playfair-display 5.3.1 und @fontsource/poppins 5.3.1,
+  SIL Open Font License 1.1, Texte in fonts/OFL-playfair-display.txt und fonts/OFL-poppins.txt.
