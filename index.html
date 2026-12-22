@@ -150,7 +150,12 @@
       height: 110%;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.7;
+    }
+
+    /* Strichfarbe wie in der App (WaveWelle.farbe 0xFF94A3B8); die Deckkraft
+       je Linie (Abstufung A) bleibt aus waves.json. */
+    .hero-waves path {
+      stroke: #94A3B8;
     }
 
     .hero-glow {
@@ -167,13 +172,22 @@
       animation: glowPulse 8s ease-in-out infinite;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      .hero-glow { animation: none; }
+    }
+
     @keyframes glowPulse {
       0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
       50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
     }
 
+    /* Schriftzug, Zeile darunter und Knoepfe gemeinsam nach unten
+       (--hero-versatz; Abstaende untereinander unveraendert). */
+    .hero { --hero-versatz: 60px; }
+
     .hero > *:not(.hero-waves):not(.hero-glow) {
       position: relative;
+      top: var(--hero-versatz);
       z-index: 1;
     }
 
@@ -366,82 +380,156 @@
       background: #FFFFFF;
     }
 
-    /* --- Steps Pinned Section --- */
-    .steps-pinned {
-      height: 100vh;
+    /* --- Schritte: Karussell zum seitlichen Wischen ---
+       Ueber die ganze Fensterbreite. Die aktive Karte steht in der Mitte
+       (scroll-snap center); der Abstand (--abstand, per Skript aus der
+       Fensterbreite) ist so gross, dass von den Nachbarn nur am Fensterrand
+       etwa ein Viertel zu sehen ist. */
+    .schritte {
       background: #FFFFFF;
-      overflow: hidden;
+      padding: 0 0 120px;
+      /* 342 px: sichtbares Handy 0,825 x 342 = 282 px breit und
+         1,7825 x 342 = 610 px hoch (Bilddatei 1,9575 x 342 = 669 px, rundum
+         ein durchsichtiger Rand von 0,0875 x Breite). */
+      --karte: 342px;
+      /* Text unter der mittleren Karte breiter als die Karte (zwei Zeilen am
+         Computer), mittig darunter. */
+      --textbreite: min(560px, calc(100vw - 48px));
+      --abstand: 48px;
     }
 
-    .steps-pinned-inner {
+    .schritte-rahmen {
+      position: relative;
+      width: 100%;
+    }
+
+    .schritte-liste {
+      position: relative;
+      list-style: none;
       display: flex;
-      align-items: center;
-      height: 100%;
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px;
-      gap: 80px;
+      gap: var(--abstand);
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      padding: 8px 0 16px;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 32px), transparent 100%);
     }
 
-    .steps-phone-col {
-      flex: 0 0 min(380px, 39vh);
+    .schritte-liste::-webkit-scrollbar { display: none; }
+
+    /* Unsichtbare Platzhalter am Anfang und am Ende statt Innenabstand der
+       Leiste (Safari laesst den Innenabstand am Ende teils weg, dann kamen
+       die letzten Karten nicht bis zur Mitte). Breite zusammen mit dem
+       Abstand = (Fensterbreite - Kartenbreite) / 2; die Prozentangabe bezieht
+       sich auf die Breite der Leiste, rechnet also bei Groessenaenderung mit. */
+    .schritte-liste::before,
+    .schritte-liste::after {
+      content: '';
+      flex: 0 0 max(0px, calc((100% - var(--karte)) / 2 - var(--abstand)));
+      pointer-events: none;
     }
 
-    .phone-img {
-      width: min(380px, 39vh);
-      filter: drop-shadow(0 20px 40px rgba(0,0,0,0.12));
+    .schritte-liste:focus-visible {
+      outline: 2px solid #94A3B8;
+      outline-offset: -4px;
+      border-radius: 12px;
     }
 
-    .phone-img img {
+    /* Die Karte (li) ist das Einrast-Ziel und bleibt untransformiert;
+       Verkleinern und Abblenden nur am inneren Element. Sonst rechnet der
+       Browser das Einrasten mit der verkleinerten, seitlich verankerten
+       Karte, und die aktive Karte bleibt bis zu 16 px neben der Mitte. */
+    .schritt-karte {
+      flex: 0 0 var(--karte);
+      width: var(--karte);
+      min-width: 0;
+      scroll-snap-align: center;
+    }
+
+    .schritt-inhalt {
+      --t: 0;
+      will-change: transform, opacity;
+    }
+
+    .schritt-bild,
+    .schritt-bild img {
+      display: block;
       width: 100%;
       height: auto;
-      display: block;
-      border-radius: 40px;
     }
 
-    .steps-text-col {
-      flex: 1;
-      position: relative;
-      height: 180px;
-      align-self: center;
-      transform: translateY(-180px);
+    .schritt-karte .step-number,
+    .schritt-text {
+      opacity: calc(1 - var(--t));
     }
 
-    .step-panel {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      opacity: 0;
-    }
-
-    .step-panel.active {
-      opacity: 1;
-    }
-
-    .step-number {
+    .schritt-karte .step-number {
       font-family: 'Playfair Display', serif;
-      font-size: 64px;
+      font-size: 28px;
+      line-height: 1.2;
       font-weight: 400;
       color: #94A3B8;
       letter-spacing: 1px;
-      margin-bottom: 16px;
+      margin: calc(32px - 0.0875 * var(--karte)) 0 2px;
+      text-align: center;
     }
 
-    .step-panel h3 {
-      font-family: 'Poppins', sans-serif;
-      font-size: 28px;
-      font-weight: 600;
-      color: #1E293B;
-      margin-bottom: 16px;
-    }
-
-    .step-panel p {
-      font-size: 17px;
+    .schritt-text {
+      width: var(--textbreite);
+      margin-left: calc((var(--karte) - var(--textbreite)) / 2);
+      font-size: 15px;
       color: #64748B;
-      line-height: 1.8;
+      line-height: 1.6;
       font-weight: 300;
-      max-width: 400px;
+      text-align: center;
+    }
+
+    .schritte-steuerung {
+      display: flex;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .schritte-punkte {
+      display: flex;
+      gap: 2px;
+    }
+
+    /* Knopf 24 x 24 px (gut zu treffen), sichtbar ist nur der Punkt */
+    .schritte-punkte button {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      background: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .schritte-punkte button::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #CBD5E1;
+      transition: background 0.2s;
+    }
+
+    .schritte-punkte button:hover::before { background: #94A3B8; }
+    .schritte-punkte button[aria-current="step"]::before { background: #64748B; }
+    .schritte-punkte button:focus-visible { outline: 2px solid #94A3B8; outline-offset: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .schritte-liste { scroll-behavior: auto; }
+      .schritte-punkte button::before { transition: none; }
     }
 
     /* --- CTA Section (dark) --- */
@@ -601,53 +689,10 @@
         padding-top: 0;
       }
 
-      .steps-pinned-inner {
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 20px;
-        padding: 0 20px;
-      }
-
-      .steps-phone-col {
-        flex: none;
-        width: 62vw;
-        margin-top: 60px;
-      }
-
-      .phone-img {
-        width: 62vw;
-      }
-
-      .steps-text-col {
-        transform: none;
-        height: 120px;
-        text-align: center;
-        width: 100%;
-      }
-
-      .step-panel {
-        width: 100%;
-      }
-
-      .step-panel p {
-        margin: 0 auto;
-        max-width: 100%;
-      }
-
-      .step-number {
-        font-size: 32px;
-        margin-bottom: 8px;
-      }
-
-      .step-panel h3 {
-        font-size: 18px;
-        margin-bottom: 8px;
-      }
-
-      .step-panel p {
-        font-size: 13px;
-        line-height: 1.5;
+      /* Handy: Karte so breit, dass vom Nachbarn etwa ein Viertel am
+         Fensterrand bleibt (bei 12 px Mindestabstand), hoechstens 340 px. */
+      .schritte {
+        padding-bottom: 80px;
       }
 
       .steps-header {
@@ -676,7 +721,12 @@
       .statement-1, .statement-2 { padding: 80px 20px; }
       .steps-header { padding: 80px 20px 40px; }
 
-      .hero { padding: 200px 20px 80px; }
+      .hero { padding: 200px 20px 80px; --hero-versatz: 40px; }
+
+      .schritte {
+        --karte: min(260px, 60vw);
+        --textbreite: calc(100vw - 40px);
+      }
 
       .footer-grid {
         grid-template-columns: 1fr;
@@ -726,7 +776,7 @@
     <div class="hero-waves" id="waveLottie"></div>
     <div class="hero-glow"></div>
     <h1>Wave</h1>
-    <p class="tagline">Immer auf derselben Wellenlänge</p>
+    <p class="tagline">Auf derselben Wellenlänge</p>
     <div class="hero-badges">
       <a href="#" class="badge badge-dark">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
@@ -765,37 +815,84 @@
   <!-- Steps Header -->
   <section class="steps-header">
     <div class="section-inner">
-      <h2 class="section-title fade-in">So einfach geht's</h2>
+      <h2 class="section-title fade-in" id="schritte-titel">So einfach geht's</h2>
     </div>
   </section>
 
-  <!-- Steps Pinned -->
-  <section class="steps-pinned">
-    <div class="steps-pinned-inner">
-      <div class="steps-phone-col">
-        <div class="phone-img" style="position:relative;">
-          <img class="phone-screen active" src="screen-step2.png?v=3" alt="App Screenshot Schritt 1" style="position:absolute;top:0;left:0;width:100%;transition:opacity 0.5s ease;">
-          <img class="phone-screen" src="screen-step1.png?v=4" alt="App Screenshot Schritt 2" style="position:absolute;top:0;left:0;width:100%;opacity:0;transition:opacity 0.5s ease;">
-          <img class="phone-screen" src="screen-step3.png?v=4" alt="App Screenshot Schritt 3" style="position:absolute;top:0;left:0;width:100%;opacity:0;transition:opacity 0.5s ease;">
-          <img src="screen-step2.png?v=3" alt="" style="width:100%;visibility:hidden;">
-        </div>
-      </div>
-      <div class="steps-text-col">
-        <div class="step-panel active">
-          <p class="step-number">01</p>
-          <h3>Profil erstellen</h3>
-          <p>Beantworte einige Fragen zu deinem Verhalten in bestimmten Situationen.</p>
-        </div>
-        <div class="step-panel">
-          <p class="step-number">02</p>
-          <h3>Das System arbeitet</h3>
-          <p>Wave berechnet im Hintergrund die Kompatibilität mit anderen Nutzern, ohne dass du etwas tun musst.</p>
-        </div>
-        <div class="step-panel">
-          <p class="step-number">03</p>
-          <h3>Kennenlernen</h3>
-          <p>Sobald eine Kompatibilität erkannt wird, werdet ihr einander exklusiv vorgestellt. Zeit, sich kennenzulernen. Ganz einfach mit unserem Date-Planer.</p>
-        </div>
+  <!-- Schritte: Karussell -->
+  <section class="schritte" aria-labelledby="schritte-titel">
+    <div class="schritte-rahmen">
+      <ol class="schritte-liste" id="schritteListe" role="list" tabindex="0" aria-label="So funktioniert Wave in sechs Schritten">
+        <li class="schritt-karte">
+          <div class="schritt-inhalt">
+            <picture class="schritt-bild">
+              <source type="image/webp" srcset="bilder/schritte/schritt_1_onboarding-320.webp 320w, bilder/schritte/schritt_1_onboarding-640.webp 640w, bilder/schritte/schritt_1_onboarding-800.webp 800w" sizes="(max-width: 640px) 60vw, 342px">
+              <img src="bilder/schritte/schritt_1_onboarding-320.png" width="320" height="627" loading="lazy" decoding="async" alt="Wave auf dem Handy: Eingabe des Vornamens beim Start">
+            </picture>
+            <p class="step-number">01</p>
+            <p class="schritt-text">Erzähl uns kurz, wer du bist.</p>
+          </div>
+        </li>
+        <li class="schritt-karte">
+          <div class="schritt-inhalt">
+            <picture class="schritt-bild">
+              <source type="image/webp" srcset="bilder/schritte/schritt_2_fragebogen-320.webp 320w, bilder/schritte/schritt_2_fragebogen-640.webp 640w, bilder/schritte/schritt_2_fragebogen-800.webp 800w" sizes="(max-width: 640px) 60vw, 342px">
+              <img src="bilder/schritte/schritt_2_fragebogen-320.png" width="320" height="627" loading="lazy" decoding="async" alt="Wave auf dem Handy: eine Ja-Nein-Frage aus dem Fragebogen">
+            </picture>
+            <p class="step-number">02</p>
+            <p class="schritt-text">Beantworte kurze Ja-Nein-Fragen. Wave erkennt daraus, wie du dich verhältst.</p>
+          </div>
+        </li>
+        <li class="schritt-karte">
+          <div class="schritt-inhalt">
+            <picture class="schritt-bild">
+              <source type="image/webp" srcset="bilder/schritte/schritt_3_suche-320.webp 320w, bilder/schritte/schritt_3_suche-640.webp 640w, bilder/schritte/schritt_3_suche-800.webp 800w" sizes="(max-width: 640px) 60vw, 342px">
+              <img src="bilder/schritte/schritt_3_suche-320.png" width="320" height="627" loading="lazy" decoding="async" alt="Wave auf dem Handy: die Welle, während Wave im Hintergrund sucht">
+            </picture>
+            <p class="step-number">03</p>
+            <p class="schritt-text">Wave sucht im Hintergrund nach einer Person, die kompatibel zu dir ist. Kein Swipen, kein Suchen.</p>
+          </div>
+        </li>
+        <li class="schritt-karte">
+          <div class="schritt-inhalt">
+            <picture class="schritt-bild">
+              <source type="image/webp" srcset="bilder/schritte/schritt_4_vorschlag-320.webp 320w, bilder/schritte/schritt_4_vorschlag-640.webp 640w, bilder/schritte/schritt_4_vorschlag-800.webp 800w" sizes="(max-width: 640px) 60vw, 342px">
+              <img src="bilder/schritte/schritt_4_vorschlag-320.png" width="320" height="627" loading="lazy" decoding="async" alt="Wave auf dem Handy: ein Vorschlag mit Fotos einer Person">
+            </picture>
+            <p class="step-number">04</p>
+            <p class="schritt-text">Du bekommst einen exklusiven Vorschlag, der zu dir passt.</p>
+          </div>
+        </li>
+        <li class="schritt-karte">
+          <div class="schritt-inhalt">
+            <picture class="schritt-bild">
+              <source type="image/webp" srcset="bilder/schritte/schritt_5_chat-320.webp 320w, bilder/schritte/schritt_5_chat-640.webp 640w, bilder/schritte/schritt_5_chat-800.webp 800w" sizes="(max-width: 640px) 60vw, 342px">
+              <img src="bilder/schritte/schritt_5_chat-320.png" width="320" height="627" loading="lazy" decoding="async" alt="Wave auf dem Handy: ein Chat zwischen zwei Personen">
+            </picture>
+            <p class="step-number">05</p>
+            <p class="schritt-text">Lernt euch im Chat kennen. Nur ihr zwei.</p>
+          </div>
+        </li>
+        <li class="schritt-karte">
+          <div class="schritt-inhalt">
+            <picture class="schritt-bild">
+              <source type="image/webp" srcset="bilder/schritte/schritt_6_date_planer-320.webp 320w, bilder/schritte/schritt_6_date_planer-640.webp 640w, bilder/schritte/schritt_6_date_planer-800.webp 800w" sizes="(max-width: 640px) 60vw, 342px">
+              <img src="bilder/schritte/schritt_6_date_planer-320.png" width="320" height="627" loading="lazy" decoding="async" alt="Wave auf dem Handy: der Date-Planer mit Treffpunkt, Datum und Adresse">
+            </picture>
+            <p class="step-number">06</p>
+            <p class="schritt-text">Mit dem Date-Planer ist euer erstes Treffen schnell geplant.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <div class="schritte-steuerung">
+      <div class="schritte-punkte" role="group" aria-label="Schritt auswählen">
+        <button type="button" aria-label="Schritt 1 von 6" aria-controls="schritteListe"></button>
+        <button type="button" aria-label="Schritt 2 von 6" aria-controls="schritteListe"></button>
+        <button type="button" aria-label="Schritt 3 von 6" aria-controls="schritteListe"></button>
+        <button type="button" aria-label="Schritt 4 von 6" aria-controls="schritteListe"></button>
+        <button type="button" aria-label="Schritt 5 von 6" aria-controls="schritteListe"></button>
+        <button type="button" aria-label="Schritt 6 von 6" aria-controls="schritteListe"></button>
       </div>
     </div>
   </section>
@@ -861,25 +958,48 @@
 
   <script>
     /* --- Lottie Wave Animation --- */
+    /* Wie in der App (WaveWelle): waves.json (77 Bilder bei 30 fps) in 4 s,
+       Endlosschleife, ohne Raster auf die Bildrate (setSubframe), Fuellung wie
+       BoxFit.cover. Bei prefers-reduced-motion ein stehendes Bild; im
+       verdeckten Tab angehalten. */
+    const WELLE_DAUER_S = 4;
+    const WELLE_STANDBILD = 40;
+    const weniger = window.matchMedia('(prefers-reduced-motion: reduce)');
     const waveAnim = lottie.loadAnimation({
       container: document.getElementById('waveLottie'),
       renderer: 'svg',
       loop: true,
-      autoplay: true,
+      autoplay: false,
       path: 'waves.json',
       rendererSettings: {
-        preserveAspectRatio: 'none',
+        preserveAspectRatio: 'xMidYMid slice',
         progressiveLoad: true
       }
     });
-    waveAnim.setSpeed(0.4);
     waveAnim.setSubframe(true);
+    function welleSteuern() {
+      if (weniger.matches) {
+        waveAnim.goToAndStop(WELLE_STANDBILD, true);
+      } else if (document.hidden) {
+        waveAnim.pause();
+      } else {
+        waveAnim.play();
+      }
+    }
+    waveAnim.addEventListener('DOMLoaded', () => {
+      waveAnim.setSpeed((waveAnim.totalFrames / waveAnim.frameRate) / WELLE_DAUER_S);
+      welleSteuern();
+    });
+    document.addEventListener('visibilitychange', welleSteuern);
+    weniger.addEventListener('change', welleSteuern);
 
     /* --- GSAP Setup --- */
     gsap.registerPlugin(ScrollTrigger);
 
     /* --- Fade-In Animations --- */
+    /* Bei prefers-reduced-motion sofort sichtbar, ohne Einblenden. */
     gsap.utils.toArray('.fade-in').forEach(el => {
+      if (weniger.matches) { gsap.set(el, { opacity: 1, y: 0 }); return; }
       gsap.to(el, {
         opacity: 1,
         y: 0,
@@ -897,6 +1017,7 @@
     document.querySelectorAll('.reveal-text').forEach(el => {
       const words = el.textContent.trim().split(/\s+/);
       el.innerHTML = words.map(w => '<span class="word">' + w + '</span>').join(' ');
+      if (weniger.matches) { gsap.set(el.querySelectorAll('.word'), { opacity: 1 }); return; }
 
       gsap.to(el.querySelectorAll('.word'), {
         opacity: 1,
@@ -911,132 +1032,116 @@
       });
     });
 
-    /* --- Steps: Pinned Section with Snap --- */
-    const stepPanels = document.querySelectorAll('.step-panel');
-    const phoneScreens = document.querySelectorAll('.phone-screen');
+    /* --- Schritte: Karussell (CSS scroll-snap; Abstand aus der Fensterbreite,
+       Nachbarn kleiner und blasser, ihr Text ausgeblendet) --- */
+    (function () {
+      const bereich = document.querySelector('.schritte');
+      const liste = document.getElementById('schritteListe');
+      const karten = Array.from(liste.querySelectorAll('.schritt-karte'));
+      const inhalte = karten.map(k => k.querySelector('.schritt-inhalt'));
+      const punkte = Array.from(document.querySelectorAll('.schritte-punkte button'));
+      const MIN_ABSTAND = 12;
+      let geplant = false;
+      let aktiv = 0;
 
-    /* Scroll-Lock: 1 Sekunde bei jedem Schrittwechsel */
-    let scrollLocked = false;
-    let lastSnap = -1;
-    let enteredFromBottom = false;
-    function lockScroll() {
-      if (!scrollLocked) {
-        scrollLocked = true;
-        const prevent = (e) => e.preventDefault();
-        document.addEventListener('touchmove', prevent, { passive: false });
-        document.addEventListener('wheel', prevent, { passive: false });
-        document.body.style.overflow = 'hidden';
-        setTimeout(() => {
-          document.removeEventListener('touchmove', prevent);
-          document.removeEventListener('wheel', prevent);
-          document.body.style.overflow = '';
-          scrollLocked = false;
-        }, 1000);
+      function mitteVon(k) { return k.offsetLeft + k.offsetWidth / 2; }
+      function abstandSetzen() {
+        const breite = liste.clientWidth;
+        const karte = karten[0].offsetWidth;
+        const abstand = Math.max(MIN_ABSTAND, (breite - karte) / 2 - karte / 4);
+        bereich.style.setProperty('--abstand', abstand.toFixed(1) + 'px');
       }
-    }
-
-    const stepsTl = gsap.timeline({
-      scrollTrigger: {
-        trigger: '.steps-pinned',
-        start: 'top top',
-        end: '+=200%',
-        pin: true,
-        scrub: 0.3,
-        snap: {
-          snapTo: (progress) => {
-            if (enteredFromBottom && progress > 0.9) return 1;
-            const snaps = [0, 0.5, 1];
-            let closest = snaps[0];
-            let minDist = Math.abs(progress - snaps[0]);
-            for (let i = 1; i < snaps.length; i++) {
-              const dist = Math.abs(progress - snaps[i]);
-              if (dist < minDist) { minDist = dist; closest = snaps[i]; }
-            }
-            return closest;
-          },
-          duration: { min: 0.8, max: 1.2 },
-          delay: 0.1,
-          ease: 'power1.inOut',
-          inertia: false
-        },
-        onEnterBack: (self) => {
-          enteredFromBottom = true;
-          window.scrollTo({ top: self.start - 1 });
-        },
-        onEnter: () => {
-          enteredFromBottom = false;
-          lastSnap = -1;
-        },
-        onLeave: () => {
-          enteredFromBottom = false;
-        },
-        onLeaveBack: () => {
-          enteredFromBottom = false;
-        },
-        onUpdate: (self) => {
-          if (enteredFromBottom) return;
-          const snap = Math.round(self.progress * 2) / 2;
-          const diff = Math.abs(self.progress - snap);
-          if (diff < 0.01 && snap !== lastSnap) {
-            lastSnap = snap;
-            lockScroll();
+      function aktualisieren() {
+        geplant = false;
+        const mitte = liste.scrollLeft + liste.clientWidth / 2;
+        const schritt = karten.length > 1 ? karten[1].offsetLeft - karten[0].offsetLeft : liste.clientWidth;
+        let beste = 0, naechst = Infinity;
+        karten.forEach((k, i) => {
+          const d = Math.abs(mitteVon(k) - mitte);
+          if (d < naechst) { naechst = d; beste = i; }
+        });
+        karten.forEach((k, i) => {
+          const el = inhalte[i];
+          if (weniger.matches) {
+            const t = i === beste ? 0 : 1;
+            el.style.transform = '';
+            el.style.transformOrigin = '';
+            el.style.opacity = t ? '0.55' : '';
+            el.style.setProperty('--t', t);
+          } else {
+            const t = Math.min(1, Math.abs(mitteVon(k) - mitte) / schritt);
+            /* zum Rand hin verankert: der angeschnittene Teil bleibt gleich breit */
+            el.style.transformOrigin = mitteVon(k) > mitte ? 'left center' : 'right center';
+            el.style.transform = 'scale(' + (1 - 0.1 * t).toFixed(4) + ')';
+            el.style.opacity = (1 - 0.45 * t).toFixed(3);
+            el.style.setProperty('--t', Math.min(1, t * 2.5).toFixed(3));
           }
+        });
+        aktiv = beste;
+        punkte.forEach((p, i) => {
+          if (i === beste) p.setAttribute('aria-current', 'step');
+          else p.removeAttribute('aria-current');
+        });
+      }
+      function zentrieren(i) {
+        const k = karten[Math.max(0, Math.min(karten.length - 1, i))];
+        liste.scrollTo({
+          left: mitteVon(k) - liste.clientWidth / 2,
+          behavior: weniger.matches ? 'auto' : 'smooth'
+        });
+      }
+      function planen() {
+        if (!geplant) { geplant = true; requestAnimationFrame(aktualisieren); }
+      }
+      punkte.forEach((p, i) => p.addEventListener('click', () => zentrieren(i)));
+      liste.addEventListener('scroll', planen, { passive: true });
+      window.addEventListener('resize', () => {
+        const vorher = aktiv;
+        abstandSetzen();
+        liste.scrollTo({ left: mitteVon(karten[vorher]) - liste.clientWidth / 2, behavior: 'auto' });
+        planen();
+      });
+      weniger.addEventListener('change', planen);
+      abstandSetzen();
+      aktualisieren();
+    })();
+
+    /* --- Hero Parallax (nicht bei prefers-reduced-motion) --- */
+    if (!weniger.matches) {
+      gsap.to('.hero h1', {
+        y: -50,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
         }
-      }
-    });
+      });
 
-    stepsTl
-      .to(stepPanels[0], { opacity: 0, y: -40, duration: 0.4, ease: 'power3.inOut' })
-      .to(phoneScreens[0], { opacity: 0, duration: 0.4, ease: 'power3.inOut' }, '<')
-      .to(stepPanels[1], { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(1.4)' }, '<0.2')
-      .to(phoneScreens[1], { opacity: 1, duration: 0.5, ease: 'back.out(1.4)' }, '<')
-      .to({}, { duration: 0.3 })
-      .to(stepPanels[1], { opacity: 0, y: -40, duration: 0.4, ease: 'power3.inOut' })
-      .to(phoneScreens[1], { opacity: 0, duration: 0.4, ease: 'power3.inOut' }, '<')
-      .to(stepPanels[2], { opacity: 1, y: 0, duration: 0.5, ease: 'back.out(1.4)' }, '<0.2')
-      .to(phoneScreens[2], { opacity: 1, duration: 0.5, ease: 'back.out(1.4)' }, '<');
+      gsap.to('.hero .tagline', {
+        y: -30,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        }
+      });
 
-    gsap.set(stepPanels[0], { opacity: 1, y: 0 });
-    gsap.set(stepPanels[1], { opacity: 0, y: 40 });
-    gsap.set(stepPanels[2], { opacity: 0, y: 40 });
-    gsap.set(phoneScreens[0], { opacity: 1 });
-    gsap.set(phoneScreens[1], { opacity: 0 });
-    gsap.set(phoneScreens[2], { opacity: 0 });
-
-    /* --- Hero Parallax --- */
-    gsap.to('.hero h1', {
-      y: -50,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '.hero',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true,
-      }
-    });
-
-    gsap.to('.hero .tagline', {
-      y: -30,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '.hero',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true,
-      }
-    });
-
-    gsap.to('.hero-badges', {
-      y: -10,
-      opacity: 0,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '.hero',
-        start: '60% top',
-        end: 'bottom top',
-        scrub: true,
-      }
-    });
+      gsap.to('.hero-badges', {
+        y: -10,
+        opacity: 0,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero',
+          start: '60% top',
+          end: 'bottom top',
+          scrub: true,
+        }
+      });
+    }
   </script>
 
 </body>
