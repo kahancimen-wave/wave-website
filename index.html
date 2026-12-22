@@ -958,12 +958,13 @@
 
   <script>
     /* --- Lottie Wave Animation --- */
-    /* waves.json (120 Bilder bei 30 fps) in 6,23 s, also im Tempo der App
-       (77 Bilder in 4 s); Wegziehen so lang wie das Hereinzeichnen,
+    /* waves.json (109 Bilder bei 30 fps) in 109 x 4/77 = 5,66 s, also im
+       Tempo der App (77 Bilder in 4 s); Wegziehen 85 % der Dauer des
+       Hereinzeichnens,
        Endlosschleife, ohne Raster auf die Bildrate (setSubframe), Fuellung wie
        BoxFit.cover. Bei prefers-reduced-motion ein stehendes Bild; im
        verdeckten Tab angehalten. */
-    const WELLE_DAUER_S = 6.23;
+    const WELLE_DAUER_S = 109 * 4 / 77;
     const WELLE_STANDBILD = 40;
     const weniger = window.matchMedia('(prefers-reduced-motion: reduce)');
     const waveAnim = lottie.loadAnimation({
